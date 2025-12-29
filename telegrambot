@@ -1,0 +1,28 @@
+:local token ""
+:local chatid ""
+
+:foreach idx in=[/ip firewall address-list find list=ddos-attackers] do={
+
+    :local ip [/ip firewall address-list get $idx address]
+
+    # jika IP belum pernah diberi notifikasi
+    :if ([:len [/ip firewall address-list find list=ddos-notified address=$ip]] = 0) do={
+
+        :local msg ("🚨 DDoS detected. Source: " . $ip)
+
+        # kirim pesan ke Telegram
+        /tool fetch \
+            url=("https://api.telegram.org/bot" . $token . "/sendMessage") \
+            http-method=post \
+            http-data=("chat_id=" . $chatid . "&text=" . $msg) \
+            keep-result=no
+
+        # tandai IP sudah dinotifikasi
+        /ip firewall address-list add \
+            list=ddos-notified \
+            address=$ip \
+            comment="notified"
+
+        /log info ("DDOS SCRIPT: notified " . $ip)
+    }
+}
